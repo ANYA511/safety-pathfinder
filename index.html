@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SafePath — Navigate with Confidence</title>
+<link rel="stylesheet" href="/static/css/style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Rajdhani:wght@400;500;600;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+</head>
+<body>
+
+<!-- Animated Background -->
+<div class="bg-grid"></div>
+<div class="scanline"></div>
+
+<!-- Header -->
+<header class="header">
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M20 3L35 10V22C35 30 28 37 20 39C12 37 5 30 5 22V10L20 3Z" stroke="var(--accent)" stroke-width="2" fill="none"/>
+        <path d="M13 20L18 25L27 16" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <span class="logo-text">SAFE<span class="accent">PATH</span></span>
+  </div>
+
+  <nav class="nav">
+    <button class="nav-btn active" data-panel="map">MAP</button>
+    <button class="nav-btn" data-panel="route">ROUTE</button>
+    <button class="nav-btn" data-panel="safety">SAFETY</button>
+  </nav>
+
+  <button class="sos-trigger" id="sosTrigger">
+    <span class="sos-ring"></span>
+    <span class="sos-text">SOS</span>
+  </button>
+</header>
+
+<!-- Main Layout -->
+<main class="main">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    
+    <!-- Route Panel -->
+    <div class="panel active" id="panel-route">
+      <div class="panel-header">
+        <h2>FIND ROUTE</h2>
+        <div class="panel-line"></div>
+      </div>
+
+      <div class="input-group">
+        <label class="input-label">
+          <span class="dot dot-green"></span>
+          START LOCATION
+        </label>
+        <input type="text" id="startInput" class="route-input" placeholder="Enter start address or use GPS">
+        <button class="gps-btn" id="useMyLocation" title="Use current location">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="input-group">
+        <label class="input-label">
+          <span class="dot dot-red"></span>
+          DESTINATION
+        </label>
+        <input type="text" id="endInput" class="route-input" placeholder="Enter destination">
+      </div>
+
+      <div class="mode-selector">
+        <label class="mode-label">ROUTE MODE</label>
+        <div class="mode-btns">
+          <button class="mode-btn active" data-mode="safe">
+            <svg viewBox="0 0 20 20" fill="currentColor"><path d="M10 1L16 4V10C16 14 13 17 10 18C7 17 4 14 4 10V4L10 1Z"/></svg>
+            SAFEST
+          </button>
+          <button class="mode-btn" data-mode="shortest">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10h14M13 6l4 4-4 4"/></svg>
+            SHORTEST
+          </button>
+        </div>
+      </div>
+
+      <button class="find-btn" id="findRoute">
+        <span class="btn-text">CALCULATE ROUTE</span>
+        <div class="btn-loader hidden"></div>
+      </button>
+
+      <!-- Route Results -->
+      <div class="route-result hidden" id="routeResult">
+        <div class="result-header">ROUTE ANALYSIS</div>
+        <div class="result-stats">
+          <div class="stat">
+            <div class="stat-value" id="distValue">—</div>
+            <div class="stat-label">DISTANCE</div>
+          </div>
+          <div class="stat">
+            <div class="stat-value" id="timeValue">—</div>
+            <div class="stat-label">WALK TIME</div>
+          </div>
+          <div class="stat">
+            <div class="stat-value" id="safetyValue">—</div>
+            <div class="stat-label">SAFETY SCORE</div>
+          </div>
+        </div>
+        <div class="safety-bar-wrap">
+          <div class="safety-bar"><div class="safety-fill" id="safetyFill"></div></div>
+        </div>
+        <div class="hazard-list" id="hazardList"></div>
+      </div>
+    </div>
+
+    <!-- Safety Panel -->
+    <div class="panel" id="panel-safety">
+      <div class="panel-header">
+        <h2>AREA SAFETY</h2>
+        <div class="panel-line"></div>
+      </div>
+      <p class="panel-desc">Click on the map or use GPS to check safety score of any location.</p>
+      <button class="find-btn" id="checkMyArea">CHECK MY AREA</button>
+      <div class="safety-result hidden" id="safetyResult">
+        <div class="safety-circle-wrap">
+          <svg class="safety-dial" viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="8"/>
+            <circle cx="60" cy="60" r="50" fill="none" stroke="var(--accent)" stroke-width="8"
+              stroke-dasharray="314" stroke-dashoffset="314"
+              stroke-linecap="round" transform="rotate(-90 60 60)"
+              id="safetyDial"/>
+          </svg>
+          <div class="dial-score" id="dialScore">0</div>
+          <div class="dial-label" id="dialLabel">—</div>
+        </div>
+        <div class="hazard-list" id="safetyHazards"></div>
+      </div>
+    </div>
+
+    <!-- Emergency Contacts Panel -->
+    <div class="panel" id="panel-map">
+      <div class="panel-header">
+        <h2>EMERGENCY</h2>
+        <div class="panel-line"></div>
+      </div>
+      <div class="contacts-grid" id="contactsGrid"></div>
+      <div class="panel-tip">
+        <span>💡</span>
+        <span>Tap SOS button for instant emergency alert with your location</span>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- Map -->
+  <div class="map-container">
+    <div id="map"></div>
+    <div class="map-overlay">
+      <div class="coord-display" id="coordDisplay">Click map to explore</div>
+    </div>
+    <div class="legend">
+      <div class="legend-item"><span class="legend-dot" style="background:#00ff88"></span>Safe</div>
+      <div class="legend-item"><span class="legend-dot" style="background:#ffaa00"></span>Moderate</div>
+      <div class="legend-item"><span class="legend-dot" style="background:#ff3355"></span>Danger</div>
+    </div>
+  </div>
+</main>
+
+<!-- SOS Modal -->
+<div class="sos-modal hidden" id="sosModal">
+  <div class="sos-backdrop"></div>
+  <div class="sos-card">
+    <div class="sos-pulse-ring"></div>
+    <div class="sos-icon">
+      <svg viewBox="0 0 60 60" fill="none">
+        <circle cx="30" cy="30" r="28" stroke="#ff3355" stroke-width="3"/>
+        <path d="M30 16V32M30 38V40" stroke="#ff3355" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <h2 class="sos-title">EMERGENCY SOS</h2>
+    <p class="sos-subtitle">Your location will be shared with emergency services</p>
+    
+    <div class="sos-location" id="sosLocation">
+      <div class="sos-loc-icon">📍</div>
+      <span id="sosLocationText">Detecting location...</span>
+    </div>
+
+    <textarea class="sos-message" id="sosMessage" placeholder="Optional: Describe the emergency..."></textarea>
+
+    <div class="sos-actions">
+      <button class="sos-cancel" id="sosCancel">CANCEL</button>
+      <button class="sos-send" id="sosSend">
+        <span class="sos-count" id="sosCount">5</span>
+        SEND SOS
+      </button>
+    </div>
+
+    <div class="sos-contacts-preview" id="sosContactsPreview"></div>
+
+    <div class="sos-sent hidden" id="sosSent">
+      <div class="sos-sent-icon">✓</div>
+      <div class="sos-sent-text">ALERT DISPATCHED</div>
+      <div class="sos-sent-id" id="sosSentId"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast hidden" id="toast"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/static/js/app.js"></script>
+</body>
+</html>
